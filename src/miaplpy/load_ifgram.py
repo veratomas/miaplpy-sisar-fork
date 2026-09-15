@@ -253,7 +253,7 @@ def read_subset_box(inpsDict):
     coord = ut.coordinate(atr, lookup_file=lookupFile)
 
     if geo_box is not None:
-        pix_box = (0, 0, int(atr['width']), int(atr['length']))    # coord.bbox_geo2radar(geo_box)
+        pix_box = (0, 0, int(atr['WIDTH']), int(atr['LENGTH']))    # coord.bbox_geo2radar(geo_box)
         pix_box = coord.check_box_within_data_coverage(pix_box)
         print('input bounding box of interest in lalo: {}'.format((geo_box[1], geo_box[0], geo_box[3], geo_box[2])))
     print('box to read for datasets in y/x: {}'.format(pix_box))
