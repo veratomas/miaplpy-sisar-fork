@@ -30,7 +30,7 @@ pathObj = PathFind()
 STEP_LIST = [
     'load_data',
     'phase_linking',
-    'concatenate_patches'
+    'concatenate_patches',
     'generate_ifgram',
     'unwrap_ifgram',
     'load_ifgram',
