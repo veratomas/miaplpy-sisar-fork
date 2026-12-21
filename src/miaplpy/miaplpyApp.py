@@ -534,11 +534,19 @@ class miaplpyTimeSeriesAnalysis(TimeSeriesAnalysis):
         nlooks = self.azimuth_look * self.range_look
 
         run_commands = []
-        num_cpu = os.cpu_count()
         ntiles = self.num_pixels // int(self.template['miaplpy.unwrap.snaphu.tileNumPixels'])
         if ntiles == 0:
             ntiles = 1
-        num_cpu = num_cpu // ntiles
+        # SISAR: the budget is numProcessor (num_workers), not os.cpu_count(),
+        # which is the host's and ignores the container's limit. Each
+        # interferogram runs snaphu with up to `num_proc` tile processes, and
+        # as many interferograms run at once as fit in the budget — at least
+        # one. Upstream divided cpu_count by ntiles, which is 0 as soon as
+        # there are more tiles than CPUs; `num_lin == 0` never holds, no
+        # intermediate `wait` was written, and every interferogram (each with
+        # `--nproc ntiles` snaphu processes) started at once.
+        num_proc = max(1, min(ntiles, self.num_workers))
+        num_cpu = max(1, self.num_workers // num_proc)
 
         num_lin = 0
 
@@ -556,14 +564,14 @@ class miaplpyTimeSeriesAnalysis(TimeSeriesAnalysis):
             scp_args = '--ifg {a1} --coherence {a2} --unwrapped_ifg {a3} '\
                        '--max_discontinuity {a4} --init_method {a5} --length {a6} ' \
                        '--width {a7} --height {a8} --num_tiles {a9} --earth_radius {a10} ' \
-                       ' --wavelength {a11} --nlooks {a12}'.format(a1=os.path.join(out_dir, 'filt_fine.int'),
+                       ' --wavelength {a11} --nlooks {a12} --num_proc {a13}'.format(a1=os.path.join(out_dir, 'filt_fine.int'),
                                                              a2=corr_file,
                                                              a3=os.path.join(out_dir, 'filt_fine.unw'),
                                                              a4=self.template['miaplpy.unwrap.snaphu.maxDiscontinuity'],
                                                              a5=self.template['miaplpy.unwrap.snaphu.initMethod'],
                                                              a6=length, a7=width, a8=height, a9=ntiles,
                                                              a10=earth_radius, a11=wavelength,
-                                                             a12=nlooks)
+                                                             a12=nlooks, a13=num_proc)
             if self.template['miaplpy.unwrap.mask']:
                 scp_args += ' -m {a12}'.format(a12=unwrap_mask)
             if float(self.template['miaplpy.interferograms.filterStrength']) > 0 and self.template['miaplpy.unwrap.removeFilter']:

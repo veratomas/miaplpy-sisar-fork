@@ -97,6 +97,9 @@ class Snaphu:
         LENGTH = inps.ref_length
         WIDTH = inps.ref_width
         self.num_tiles = inps.num_tiles
+        # SISAR: snaphu's --nproc, bounded by the caller's budget (miaplpyApp
+        # passes min(tiles, numProcessor)); upstream used one per tile.
+        self.num_proc = inps.num_proc or inps.num_tiles
         self.out_unwrapped = inps.unwrapped_ifg
         self.inp_wrapped = inps.input_ifg
         self.conncomp = inps.unwrapped_ifg + '.conncomp'
@@ -212,7 +215,7 @@ class Snaphu:
               '{unwrapped_file} --tile {ytile} {xtile} 400 400 ' \
               '--nproc {num_proc}'.format(config_file=self.config_file, wrapped_file=self.inp_wrapped,
                                           line_length=self.width, unwrapped_file=self.out_unwrapped, ytile=self.y_tile,
-                                          xtile=self.x_tile, num_proc=self.num_tiles)
+                                          xtile=self.x_tile, num_proc=self.num_proc)
         print(cmd)
         
         p = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
