@@ -108,7 +108,12 @@ class miaplpyTimeSeriesAnalysis(TimeSeriesAnalysis):
         else:
             custom_mintpy_temp = os.getcwd() + '/custom_smallbaselineApp.cfg'
 
-        if os.path.exists(custom_mintpy_temp):
+        # SISAR: the given template wins on every run. Upstream switched to the
+        # custom_smallbaselineApp.cfg its first run derives, which holds no
+        # miaplpy.* key, so later edits to the template (numProcessor, maxMemory,
+        # subset) never reached miaplpyApp.cfg again (job b5f937e3). It is still
+        # regenerated from the template on every run.
+        if customTemplateFile is None and os.path.exists(custom_mintpy_temp):
             super().__init__(custom_mintpy_temp, workDir)
         else:
             super().__init__(customTemplateFile, workDir)
