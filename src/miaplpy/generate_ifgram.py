@@ -83,7 +83,7 @@ def run_inreferogram(inps, ifg_file):
 
         dtype = gdal.GDT_CFloat32
         driver = gdal.GetDriverByName('ENVI')
-        out_raster = driver.Create(ifg_file, width, length, 1, dtype, DEFAULT_ENVI_OPTIONS)
+        out_raster = driver.Create(ifg_file + PART, width, length, 1, dtype, DEFAULT_ENVI_OPTIONS)
         band = out_raster.GetRasterBand(1)
 
         for i in range(0, length, box_size):
@@ -98,9 +98,23 @@ def run_inreferogram(inps, ifg_file):
         out_raster.FlushCache()
         out_raster = None
 
-    write_projection(inps.stack_file, ifg_file)
+    write_projection(inps.stack_file, ifg_file + PART)
+    publish(ifg_file)
 
     return
+
+
+# SISAR: a product takes its final name only once complete. Both functions
+# skip a file that exists, so one killed midway (OOM) used to be skipped on the
+# retry and unwrapped half-written; now it leaves only <name>.part, overwritten
+# by the next run. SUFFIX=ADD makes the header <name>.part.hdr.
+PART = '.part'
+
+
+def publish(final):
+    for ext in ('', '.hdr', '.aux.xml'):
+        if os.path.exists(final + PART + ext):
+            os.replace(final + PART + ext, final + ext)
 
 
 def write_projection(src_file, dst_file) -> None:
@@ -164,14 +178,15 @@ def estimate_correlation(ifg_file, cor_file, window_size):
 
     dtype = gdal.GDT_Float32
     driver = gdal.GetDriverByName('ENVI')
-    out_raster = driver.Create(cor_file, width, length, 1, dtype, DEFAULT_ENVI_OPTIONS)
+    out_raster = driver.Create(cor_file + PART, width, length, 1, dtype, DEFAULT_ENVI_OPTIONS)
     band = out_raster.GetRasterBand(1)
     band.WriteArray(cor, 0, 0)
     band.SetNoDataValue(np.nan)
     out_raster.FlushCache()
     out_raster = None
 
-    write_projection(ifg_file, cor_file)
+    write_projection(ifg_file, cor_file + PART)
+    publish(cor_file)
 
     return
 

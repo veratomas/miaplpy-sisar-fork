@@ -7,6 +7,7 @@
 ############################################################
 
 import os
+import signal
 import sys
 import shutil
 
@@ -184,6 +185,21 @@ class Snaphu:
 
         return do_tiles, y_tile, x_tile
 
+    def check_snaphu(self, returncode):
+        """SISAR: a failed snaphu leaves no output. Upstream rendered the .vrt of
+        whatever .unw existed, and that .vrt is what a retry skips on, so a
+        half-written unwrap was kept. snaphu OOM-killed (SIGKILL; 137 through
+        the shell) kills this process the same way, so the run file reports
+        `Killed` and the runner retries with more memory."""
+        if returncode == 0:
+            return
+        for f in (self.out_unwrapped, self.conncomp):
+            if os.path.exists(f):
+                os.remove(f)
+        if returncode in (-signal.SIGKILL, 128 + signal.SIGKILL):
+            os.kill(os.getpid(), signal.SIGKILL)
+        raise RuntimeError('snaphu exited with {}'.format(returncode))
+
     def unwrap(self):
 
         cmd = 'snaphu -f {config_file} -d {wrapped_file} {line_length} -o ' \
@@ -193,6 +209,7 @@ class Snaphu:
         print(cmd)
         p = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         output, error = p.communicate()
+        self.check_snaphu(p.returncode)
         print(error)
         if 'ERROR' in error.decode('UTF-8') or 'Error' in error.decode('UTF-8'): # or len(error.decode('UTF-8'))>0:
             raise RuntimeError(error)
@@ -220,6 +237,7 @@ class Snaphu:
         
         p = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         output, error = p.communicate()
+        self.check_snaphu(p.returncode)
         print(error)
 
         if 'ERROR' in error.decode('UTF-8') or 'Error' in error.decode('UTF-8'):  # or len(error.decode('UTF-8'))>0:

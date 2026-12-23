@@ -479,7 +479,9 @@ class miaplpyTimeSeriesAnalysis(TimeSeriesAnalysis):
             tmp_phase_series = '/tmp/phase_series.h5'
         else:
             tmp_phase_series = phase_series
-        num_cpu = os.cpu_count()
+        # SISAR: numProcessor, not the host's os.cpu_count(): 8 at once
+        # OOM-killed 3 of them under a 3 GB reservation (job b5f937e3).
+        num_cpu = max(1, self.num_workers)
         num_lin = 0
         for pair in self.pairs:
             out_dir = os.path.join(self.ifgram_dir, pair[0] + '_' + pair[1])

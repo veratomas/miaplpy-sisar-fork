@@ -85,13 +85,9 @@ def phase_invert(inps, inversionObj):
 
     num_workers = int(inps.num_worker)
     cpu_count = mp.cpu_count()
-    if num_workers > cpu_count:
-        print('Maximum number of Workers is {}\n'.format(cpu_count))
-        num_cores = cpu_count
-    elif num_workers < len(box_list) < cpu_count:
-        num_cores = len(box_list)
-    else:
-        num_cores = num_workers
+    # SISAR: never above num_worker (the reservation). Upstream used one process
+    # per patch whenever num_worker < patches < host cores.
+    num_cores = max(1, min(num_workers, cpu_count, len(box_list) or 1))
 
     print('Number of parallel tasks: {}'.format(num_cores))
     pool = mp.Pool(num_cores, init_worker)
